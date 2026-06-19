@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="GramSathi Volunteer Authorization">
+    <title>Sathi Login — GramSathi</title>
+    <link rel="stylesheet" href="css/style.css">
+    
+    <!-- UMANG standard typography: Inter and Noto Sans Odia -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Odia:wght@400;600;700&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+    <style>
+        .login-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: calc(100vh - 100px);
+            padding: var(--space-xl) var(--space-md);
+        }
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+        .login-icon {
+            font-size: 3rem;
+            margin-bottom: var(--space-md);
+            background: var(--color-brand);
+            color: white;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-inline: auto;
+            box-shadow: 0 10px 20px -5px oklch(from var(--color-brand) l c h / 0.4);
+        }
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--color-border);
+            border-radius: var(--radius-md);
+            font-family: var(--font-body);
+            font-size: 1rem;
+            background: var(--color-bg);
+            color: var(--color-text);
+            transition: all var(--duration-ui) var(--ease-out);
+            outline: none;
+        }
+        .form-input:focus {
+            border-color: var(--color-accent);
+            box-shadow: 0 0 0 4px oklch(from var(--color-accent) l c h / 0.15);
+        }
+        .error-msg {
+            color: var(--color-danger);
+            font-size: 0.9rem;
+            margin-top: var(--space-sm);
+            display: none;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <a href="index.html" class="logo"><img src="images/logo.png" alt="GramSathi Logo" id="nav-logo"></a>
+        <nav class="nav-links">
+            <a href="index.html" class="nav-item" data-i18n="home">Home</a>
+            <a href="sathi-login.html" class="nav-item active" data-i18n="sathi">Sathi</a>
+            <a href="track.html" class="nav-item" data-i18n="trackStatus">Track Status</a>
+            <a href="admin.html" class="nav-item" data-i18n="admin">Admin</a>
+        </nav>
+        <div style="display: flex; gap: var(--space-md); align-items: center;">
+            <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle Theme" style="background:transparent; border:none; font-size:1.25rem; cursor:pointer;"><span class="theme-icon">🌙</span></button>
+            <div class="lang-selector">
+                <button class="lang-btn active" data-lang="en">EN</button>
+                <button class="lang-btn" data-lang="or">ଓଡ଼ିଆ</button>
+                <button class="lang-btn" data-lang="sam">ସମ୍ବଲପୁରୀ</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="login-wrapper">
+        <div class="card-editorial login-card">
+            <div class="login-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </div>
+            <h2 data-i18n="sathiLoginTitle" style="font-family: var(--font-display); margin-bottom: var(--space-xs);">Volunteer Login</h2>
+            <p data-i18n="sathiLoginDesc" class="text-muted" style="margin-bottom: var(--space-xl);">Secure authorization for Sathi representatives.</p>
+            
+            <form id="sathi-login-form" onsubmit="event.preventDefault(); validateSathiLogin();">
+                <div class="form-group" style="text-align: left;">
+                    <label for="sathi-id" data-i18n="sathiId" style="display: block; margin-bottom: var(--space-sm); font-weight: 500;">Sathi ID</label>
+                    <input type="text" id="sathi-id" class="form-input" data-i18n="sathiIdPlaceholder" placeholder="Enter your official ID" required>
+                </div>
+                <div class="form-group" style="text-align: left; margin-top: var(--space-md);">
+                    <label for="sathi-pwd" data-i18n="sathiPwd" style="display: block; margin-bottom: var(--space-sm); font-weight: 500;">Password</label>
+                    <input type="password" id="sathi-pwd" class="form-input" data-i18n="sathiPwdPlaceholder" placeholder="Enter your password" required>
+                </div>
+                
+                <p id="login-error" class="error-msg" data-i18n="loginError">Invalid Credentials. Access Denied.</p>
+                
+                <button type="submit" class="btn btn-primary" data-i18n="authorizeBtn" style="width: 100%; margin-top: var(--space-xl); justify-content: center; background: var(--color-accent); border-color: var(--color-accent);">Authorize & Proceed</button>
+            </form>
+        </div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+        function validateSathiLogin() {
+            const id = document.getElementById('sathi-id').value;
+            const pwd = document.getElementById('sathi-pwd').value;
+            
+            if (id === 'GramSathi 1' && pwd === 'GS@123') {
+                sessionStorage.setItem('sathi_authorized', 'true');
+                window.location.href = 'apply.html';
+            } else {
+                document.getElementById('login-error').style.display = 'block';
+                document.getElementById('sathi-pwd').value = '';
+            }
+        }
+    </script>
+</body>
+</html>

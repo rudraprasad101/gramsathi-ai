@@ -1,0 +1,19 @@
+{
+  "name": "nlp",
+  "version": "1.0.0",
+  "description": "A production-grade, Dockerized full-stack system where **Sathis** (volunteers) submit applications for villagers, **Admins** review and update status, and **Villagers** track their applications — with multilingual UI (English, Odia, Sambalpuri), transparent audit trails, and an **Integrated AI Chatbot (Local RAG System)** for querying government schemes.",
+  "main": "Report_Compiler.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "docx": "^9.6.1",
+    "pptxgenjs": "^4.0.1"
+  }
+}

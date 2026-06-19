@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="GramSathi — Admin Dashboard for managing applications.">
+    <title>GramSathi — Administration</title>
+    <link rel="stylesheet" href="css/style.css">
+    
+    <!-- UMANG standard typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Odia:wght@400;600;700&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Odia:wght@400;600;700&family=Tiro+Devanagari+Hindi&family=Tiro+Kannada&family=Tiro+Tamil&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <a href="index.html" class="logo"><img src="images/logo.png" alt="GramSathi Logo"></a>
+        <nav class="nav-links">
+            <a href="index.html" class="nav-item">Home</a>
+            <a href="sathi-login.html" class="nav-item">Sathi (Volunteer)</a>
+            <a href="track.html" class="nav-item">Track Status</a>
+            <a href="admin.html" class="active" data-i18n="admin">Admin</a>
+        </nav>
+        <div style="display: flex; gap: var(--space-md); align-items: center;">
+            <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle Theme" style="background:transparent; border:none; font-size:1.25rem; cursor:pointer;"><span class="theme-icon">🌙</span></button>
+            <div class="lang-selector">
+                <button class="lang-btn active" data-lang="en">EN</button>
+                <button class="lang-btn" data-lang="or">ଓଡ଼ିଆ</button>
+                <button class="lang-btn" data-lang="sam">ସମ୍ବଲପୁରୀ</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Login Modal (shown when not authenticated) -->
+    <div class="modal-overlay" id="login-modal">
+        <div class="modal">
+            <h2 data-i18n="adminLogin" style="font-family: var(--font-display); font-size: 2rem;">Official Access</h2>
+            <p class="text-muted mb-2">Please authenticate to access the administration dashboard.</p>
+            <div class="form-group">
+                <label for="login-username" data-i18n="username">Username</label>
+                <input type="text" id="login-username" placeholder="admin" value="admin">
+            </div>
+            <div class="form-group">
+                <label for="login-password" data-i18n="password">Password</label>
+                <input type="password" id="login-password" placeholder="••••••••" value="admin123">
+            </div>
+            <p id="login-error" style="color: var(--color-danger); font-size: 0.85rem; margin-block-end: var(--space-md); display: none;"></p>
+            <button class="btn btn-primary" style="width: 100%; margin-block-start: var(--space-md);" onclick="handleLogin()" data-i18n="login">Secure Login →</button>
+            <p style="text-align:center; margin-block-start: var(--space-md); color: var(--color-text-muted); font-family: var(--font-mono); font-size: 0.8rem;">Demo: admin / admin123</p>
+        </div>
+    </div>
+
+    <!-- Dashboard (shown when authenticated) -->
+    <main class="container hidden" id="dashboard" style="padding-block: var(--space-2xl);">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--space-md); margin-block-end: var(--space-xl); border-bottom: 2px solid var(--color-border); padding-block-end: var(--space-md);">
+            <h2 style="font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.5rem); margin: 0;" data-i18n="dashboard">Administration Center</h2>
+            <div style="display: flex; align-items: center; gap: var(--space-md);">
+                <span id="welcome-user" style="color: var(--color-text-muted); font-family: var(--font-mono); font-size: 0.85rem;"></span>
+                <button class="btn btn-sm btn-secondary" onclick="handleLogout()" data-i18n="logout">Logout</button>
+            </div>
+        </div>
+
+        <!-- Tabs: Applications / Audit Logs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('applications')" data-i18n="applications">Applications Queue</button>
+            <button class="tab-btn" onclick="switchTab('audit')" data-i18n="auditLogs">Audit Trail</button>
+        </div>
+
+        <!-- Applications Tab -->
+        <div class="tab-content active" id="tab-applications">
+            <!-- Filter Bar -->
+            <div class="filter-bar">
+                <input type="text" class="search-input" id="admin-search" data-i18n="searchPlaceholder" placeholder="Search by name, phone, or tracking ID..." oninput="debounceSearch()" style="padding: 12px 16px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font-family: var(--font-body); outline: none;">
+                <div class="filter-group">
+                    <button class="filter-btn active" onclick="setFilter('all')" data-filter="all" data-i18n="all">All</button>
+                    <button class="filter-btn" onclick="setFilter('Pending')" data-filter="Pending" data-i18n="pending">Pending</button>
+                    <button class="filter-btn" onclick="setFilter('Approved')" data-filter="Approved" data-i18n="approved">Approved</button>
+                    <button class="filter-btn" onclick="setFilter('Rejected')" data-filter="Rejected" data-i18n="rejected">Rejected</button>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th data-i18n="applicant">Applicant Details</th>
+                            <th data-i18n="scheme">Scheme</th>
+                            <th data-i18n="status">Status</th>
+                            <th data-i18n="appliedOn">Submission Date</th>
+                            <th data-i18n="action">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="app-table-body">
+                        <tr>
+                            <td colspan="6" class="text-center text-muted" data-i18n="loading" style="padding-block: var(--space-xl);">Loading application queue...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div id="pagination" style="display: flex; justify-content: center; align-items: center; gap: var(--space-md); margin-block-start: var(--space-xl); font-family: var(--font-mono); font-size: 0.85rem; color: var(--color-text-muted);"></div>
+        </div>
+
+        <!-- Audit Logs Tab -->
+        <div class="tab-content" id="tab-audit">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-i18n="trackingId">Tracking Reference</th>
+                            <th data-i18n="action">System Action</th>
+                            <th data-i18n="oldStatus">Previous State</th>
+                            <th data-i18n="newStatus">New State</th>
+                            <th data-i18n="by">Authorized By</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit-table-body">
+                        <tr>
+                            <td colspan="6" class="text-center text-muted" data-i18n="loading" style="padding-block: var(--space-xl);">Loading audit trail...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="status-modal">
+        <div class="modal" style="max-width: 640px; width: 92vw; max-height: 90vh; display: flex; flex-direction: column;">
+            <div style="flex: 1; overflow-y: auto; padding-right: 4px; scrollbar-width: thin;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-block-end: var(--space-md);">
+                <h2 style="font-family: var(--font-display); font-size: 1.75rem; margin:0;" data-i18n="updateStatus">Update Application</h2>
+                <button onclick="closeStatusModal()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--color-text-muted);line-height:1;" aria-label="Close">×</button>
+            </div>
+            <p id="modal-app-info" class="text-muted" style="margin-block-end: var(--space-md); padding-block-end: var(--space-sm); border-bottom: 1px solid var(--color-border-light); font-family: var(--font-mono); font-size: 0.85rem;"></p>
+
+            <!-- Eligibility Analysis Card — shown before admin decides -->
+            <div id="eligibility-card" style="display:none; background: var(--color-surface-elevated); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-md); margin-block-end: var(--space-lg);">
+                <div style="display:flex; align-items:center; gap:var(--space-sm); margin-block-end: var(--space-sm);">
+                    <span style="font-size:1rem;">📊</span>
+                    <span style="font-weight:600; font-size:0.9rem; font-family:var(--font-mono); text-transform:uppercase; letter-spacing:0.05em;">Pre-Decision Eligibility Analysis</span>
+                </div>
+                <div id="eligibility-bars" style="display:flex; flex-direction:column; gap:var(--space-sm);"></div>
+                <div id="eligibility-verdict" style="margin-block-start:var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-sm); font-size:0.9rem; font-weight:600;"></div>
+                <p style="font-size:0.8rem; color:var(--color-text-muted); margin-block-start:var(--space-xs); font-style:italic;">This analysis is advisory. Admin may override and manually set any decision below.</p>
+            </div>
+
+            <div class="form-group">
+                <label for="modal-status">Decision</label>
+                <select id="modal-status">
+                    <option value="Pending">Pending Review</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </div>
+
+            <!-- AI Rejection Engine (shown when Rejected is selected) -->
+            <div id="rejection-engine-container" style="display: none; background: oklch(from var(--color-danger) l c h / 0.06); padding: var(--space-md); border-radius: var(--radius-md); margin-block: var(--space-md); border: 1px solid oklch(from var(--color-danger) l c h / 0.25);">
+                <p style="font-size: 0.85rem; color: var(--color-danger); margin-block-end: var(--space-sm); font-weight: 600; font-family: var(--font-mono); text-transform:uppercase; letter-spacing:0.05em;">⚙️ Multilingual Rejection Engine</p>
+                <div class="form-group">
+                    <label>Primary Rejection Reason</label>
+                    <select id="rej-reason" style="font-size: 0.9rem;">
+                        <option value="income_limit">Income exceeds scheme limit</option>
+                        <option value="land_limit">Land holding exceeds limit</option>
+                        <option value="document_mismatch">Document mismatch / incorrect documents</option>
+                        <option value="wrong_category">Ineligible caste / occupational category</option>
+                        <option value="duplicate">Duplicate application detected</option>
+                        <option value="ineligible_age">Age outside eligible range</option>
+                        <option value="already_has_benefit">Already receiving equivalent benefit</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: var(--space-sm);">
+                    <div class="form-group" style="flex: 1;">
+                        <label>Applicant's Actual Value</label>
+                        <input type="text" id="rej-actual" placeholder="e.g. ₹1,80,000 / 2.5 acres / 67 yrs">
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>Scheme's Maximum Limit</label>
+                        <input type="text" id="rej-limit" placeholder="e.g. ₹1,50,000 / 2 acres / 60 yrs">
+                    </div>
+                </div>
+                <div style="display: flex; gap: var(--space-sm); margin-block-start: var(--space-xs);">
+                    <button class="btn btn-sm" style="flex: 1; background: var(--color-danger); color: #fff;" onclick="generateRejectionExplanation()">
+                        Standard Explanation →
+                    </button>
+                    <button id="btn-ai-rejection" class="btn btn-sm" style="flex: 1; background: var(--color-accent); color: #fff;" onclick="generateAiRejectionExplanation()">
+                        ✨ Refine with GramSathi AI
+                    </button>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-block-end: var(--space-sm);">
+                <label for="modal-remarks">Official Remarks</label>
+                <textarea id="modal-remarks" rows="4" placeholder="Explanation will appear here after generation, or type manually..." style="resize: vertical; min-height: 100px; max-height: 400px; overflow-y: auto; transition: height 0.2s ease;"></textarea>
+                <p style="font-size:0.78rem; color:var(--color-text-muted); margin-block-start: var(--space-xs);">This text is saved to the database and shown to the applicant when they track their status.</p>
+            </div>
+
+            <div style="display: flex; gap: var(--space-md); margin-block-start: var(--space-lg);">
+                <button class="btn btn-secondary" style="flex: 1;" onclick="closeStatusModal()">Cancel</button>
+                <button class="btn btn-primary" style="flex: 1;" onclick="confirmStatusUpdate()">Commit Decision →</button>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Offline Banner -->
+    <div id="offline-banner">Offline Mode Active</div>
+
+    <div class="scroll-arrow" id="scroll-arrow">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m7 13 5 5 5-5M7 6l5 5 5-5"/></svg>
+    </div>
+
+    <!-- GSAP for Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/animations.js"></script>
+    <script>
+        let currentFilter = 'all';
+        let currentPage = 1;
+        let currentSearch = '';
+        let totalPages = 1;
+        let searchTimeout = null;
+        let selectedAppId = null;
+        let currentAppData = null;
+        let cachedApplications = []; // Store apps globally for re-rendering on language change
+
+        const SCHEME_CONFIG = {
+            "PM Kisan Samman Nidhi": { field: "land_holding", limit: "2.0 acres", reason: "land_limit", unit: "acres" },
+            "PM Awas Yojana": { field: "annual_income", limit: "₹1,50,000", reason: "income_limit", unit: "₹" },
+            "MGNREGA": { field: "job_card_status", limit: "None", reason: "duplicate", unit: "" },
+            "PM Ujjwala Yojana": { field: "current_lpg", limit: "No", reason: "already_has_benefit", unit: "" },
+            "Ayushman Bharat": { field: "secc_status", limit: "Enrolled", reason: "document_mismatch", unit: "" }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (appState.token) {
+                showDashboard();
+            } else {
+                document.getElementById('login-modal').classList.add('visible');
+            }
+            document.getElementById('login-password').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') handleLogin();
+            });
+
+            // Auto-expand textarea as user types
+            document.getElementById('modal-remarks').addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 400) + 'px';
+            });
+
+            // Rejection engine toggle and analysis refresh
+            document.getElementById('modal-status').addEventListener('change', (e) => {
+                const newStatus = e.target.value;
+                toggleRejectionEngine(newStatus);
+                if (currentAppData) {
+                    buildEligibilityAnalysis(currentAppData, newStatus);
+                    if (newStatus === 'Rejected') {
+                        prePopulateRejectionEngine(currentAppData);
+                    }
+                }
+            });
+
+            // Listen for language changes to re-render dynamic content
+            window.addEventListener('languageChanged', () => {
+                if (cachedApplications.length > 0) {
+                    renderApplicationsTable(cachedApplications);
+                }
+                renderPagination();
+            });
+        });
+
+        async function handleLogin() {
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            if (!username || !password) { showToast('Please enter username and password', 'warning'); return; }
+            try {
+                showSpinner();
+                await adminLogin(username, password);
+                hideSpinner();
+                showDashboard();
+                showToast(`Welcome back, ${username}.`, 'success');
+            } catch (err) {
+                hideSpinner();
+                document.getElementById('login-error').textContent = err.message;
+                document.getElementById('login-error').style.display = 'block';
+                showToast('Authentication failed.', 'error');
+            }
+        }
+
+        function handleLogout() {
+            adminLogout();
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('login-modal').classList.add('visible');
+            showToast('Session terminated.', 'info');
+        }
+
+        function showDashboard() {
+            document.getElementById('login-modal').classList.remove('visible');
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('welcome-user').textContent = `AUTH: ${appState.user?.username || 'ADMIN'}`;
+            loadApplications();
+        }
+
+        async function loadApplications() {
+            try {
+                const params = { page: currentPage, page_size: 10 };
+                if (currentFilter !== 'all') params.status = currentFilter;
+                if (currentSearch) params.search = currentSearch;
+                const response = await getAdminApplications(params);
+                // DRF paginated response: { count, next, previous, results: { status, data, message } }
+                // Our API wraps in results because paginator.get_paginated_response wraps the payload
+                let apps = [];
+                let count = 0;
+                if (response.results && response.results.data) {
+                    // paginated path
+                    apps = response.results.data;
+                    count = response.count || 0;
+                } else if (response.data && Array.isArray(response.data)) {
+                    // direct array path
+                    apps = response.data;
+                    count = response.data.length;
+                } else if (Array.isArray(response)) {
+                    apps = response;
+                    count = response.length;
+                }
+                cachedApplications = apps; // Cache for language switching
+                renderApplicationsTable(apps);
+                totalPages = Math.ceil(count / 10) || 1;
+                renderPagination();
+            } catch (err) {
+                if (err.status === 401) {
+                    handleLogout();
+                } else {
+                    document.getElementById('app-table-body').innerHTML =
+                        `<tr><td colspan="6" class="text-center" style="color:var(--color-danger); padding-block: var(--space-xl);">${err.message || t('networkError')}<br><button class="btn btn-sm btn-secondary mt-2" onclick="loadApplications()" data-i18n="retry">${t('retry')}</button></td></tr>`;
+                }
+            }
+        }
+
+        function renderApplicationsTable(apps) {
+            const tbody = document.getElementById('app-table-body');
+            if (!apps || apps.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted" style="padding-block: var(--space-xl);">${t('noResults')}</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = apps.map((app, i) => `
+                <tr>
+                    <td class="text-muted" style="font-family: var(--font-mono);">${(currentPage - 1) * 10 + i + 1}</td>
+                    <td>
+                        <div style="font-weight: 500; margin-block-end: 4px;">${app.villager_name}</div>
+                        <div class="text-muted" style="font-size: 0.85rem; font-family: var(--font-mono);">${app.villager_phone}</div>
+                    </td>
+                    <td>${translateScheme(app.scheme_name)}</td>
+                    <td>${getStatusBadge(app.status)}</td>
+                    <td class="text-muted">${formatDate(app.created_at)}</td>
+                    <td>
+                        <div style="display: flex; gap: var(--space-sm); flex-wrap: wrap;">
+                            ${app.status !== 'Approved' ? `<button class="btn btn-sm btn-success" onclick="openStatusModal(${JSON.stringify(app).replace(/"/g, '&quot;')}, 'Approved')">Approve</button>` : ''}
+                            ${app.status !== 'Rejected' ? `<button class="btn btn-sm btn-danger" onclick="openStatusModal(${JSON.stringify(app).replace(/"/g, '&quot;')}, 'Rejected')">Reject</button>` : ''}
+                            ${app.status !== 'Pending' ? `<button class="btn btn-sm btn-warning" onclick="openStatusModal(${JSON.stringify(app).replace(/"/g, '&quot;')}, 'Pending')">Reset</button>` : ''}
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderPagination() {
+            const container = document.getElementById('pagination');
+            container.innerHTML = `
+                <button class="btn btn-sm btn-secondary" onclick="changePage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>← Prev</button>
+                <span style="margin-inline: var(--space-md);">Page ${currentPage} of ${totalPages}</span>
+                <button class="btn btn-sm btn-secondary" onclick="changePage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''}>Next →</button>
+            `;
+        }
+
+        function changePage(page) {
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            loadApplications();
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            currentPage = 1;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            loadApplications();
+        }
+
+        function debounceSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                currentSearch = document.getElementById('admin-search').value.trim();
+                currentPage = 1;
+                loadApplications();
+            }, 400);
+        }
+
+        // â”€â”€ openStatusModal: accepts full app object for eligibility analysis â”€â”€
+        function openStatusModal(appOrJson, suggestedStatus) {
+            // appOrJson may be a JSON string (from onclick attr) or an object
+            const app = (typeof appOrJson === 'string') ? JSON.parse(appOrJson) : appOrJson;
+            currentAppData = app;
+            selectedAppId = app.id;
+
+            document.getElementById('modal-app-info').textContent =
+                `APPLICANT: ${app.villager_name}  |  PHONE: ${app.villager_phone}  |  SCHEME: ${translateScheme(app.scheme_name)}  |  SUBMITTED: ${formatDate(app.created_at)}`;
+
+            document.getElementById('modal-status').value = suggestedStatus;
+            document.getElementById('modal-remarks').value = '';
+            document.getElementById('modal-remarks').style.height = 'auto';
+
+            // Build eligibility analysis
+            buildEligibilityAnalysis(app, suggestedStatus);
+            toggleRejectionEngine(suggestedStatus);
+
+            // Pre-populate Rejection Engine if data exists
+            prePopulateRejectionEngine(app);
+
+            document.getElementById('status-modal').classList.add('visible');
+        }
+
+        function parseValue(val) {
+            if (typeof val !== 'string') return parseFloat(val) || 0;
+            // Remove currency symbols, commas, and unit words
+            const cleaned = val.replace(/[₹,a-zA-Z\s]/g, '');
+            return parseFloat(cleaned) || 0;
+        }
+
+        function prePopulateRejectionEngine(app) {
+            if (!app.scheme_name) return;
+
+            const appSchemeLower = app.scheme_name.toLowerCase();
+            const baseScheme = Object.keys(SCHEME_CONFIG).find(key => 
+                appSchemeLower.includes(key.toLowerCase()) || key.toLowerCase().includes(appSchemeLower)
+            );
+            const config = SCHEME_CONFIG[baseScheme];
+            
+            let extra = app.extra_data;
+            if (typeof extra === 'string') {
+                try { extra = JSON.parse(extra); } catch(e) { extra = {}; }
+            }
+            
+            const actualField = document.getElementById('rej-actual');
+            const limitField = document.getElementById('rej-limit');
+            const reasonField = document.getElementById('rej-reason');
+
+            if (config && extra && actualField && limitField && reasonField) {
+                const actualValStr = extra[config.field];
+                if (actualValStr) {
+                    const actualNum = parseValue(actualValStr);
+                    const limitNum = parseValue(config.limit);
+                    
+                    actualField.value = actualValStr + (config.unit ? ' ' + config.unit : '');
+                    limitField.value = config.limit;
+                    reasonField.value = config.reason;
+                    
+                    // LOGICAL VALIDATION: Only auto-trigger if the limit is actually violated
+                    // For income/land, violation is "actual > limit"
+                    const isViolation = actualNum > limitNum;
+                    
+                    if (document.getElementById('modal-status').value === 'Rejected' && isViolation) {
+                        setTimeout(() => {
+                            generateRejectionExplanation();
+                            showToast("Logical violation detected: Automated rejection generated.", "info");
+                        }, 100);
+                    } else if (document.getElementById('modal-status').value === 'Rejected' && !isViolation) {
+                        // If they chose Rejected but there's no violation, warn them
+                        showToast("Warning: Applicant seems eligible based on provided data.", "warning");
+                    }
+                } else {
+                    actualField.value = '';
+                    limitField.value = '';
+                }
+            } else {
+                if (actualField) actualField.value = '';
+                if (limitField) limitField.value = '';
+            }
+        }
+
+        function buildEligibilityAnalysis(app, suggestedStatus) {
+            const card = document.getElementById('eligibility-card');
+            const barsEl = document.getElementById('eligibility-bars');
+            const verdictEl = document.getElementById('eligibility-verdict');
+
+            const signals = [];
+
+            // 1. DATA-DRIVEN ELIGIBILITY CHECK
+            let dataViolation = false;
+            let violationReason = "";
+            if (app.scheme_name) {
+                const appSchemeLower = app.scheme_name.toLowerCase();
+                const baseScheme = Object.keys(SCHEME_CONFIG).find(key => 
+                    appSchemeLower.includes(key.toLowerCase()) || key.toLowerCase().includes(appSchemeLower)
+                );
+                const config = SCHEME_CONFIG[baseScheme];
+                
+                let extra = app.extra_data;
+                if (typeof extra === 'string') {
+                    try { extra = JSON.parse(extra); } catch(e) { extra = {}; }
+                }
+
+                if (config && extra && extra[config.field]) {
+                    const actualVal = extra[config.field];
+                    const actualNum = parseValue(actualVal);
+                    const limitNum = parseValue(config.limit);
+                    
+                    if (actualNum > limitNum) {
+                        dataViolation = true;
+                        violationReason = `${config.field.replace('_', ' ')}: ${actualVal} (Limit: ${config.limit})`;
+                        signals.push({ label: 'Data Validation', info: `Violation: ${violationReason}`, flag: 'danger' });
+                    } else {
+                        signals.push({ label: 'Data Validation', info: `Within limits (${actualVal})`, flag: 'success' });
+                    }
+                }
+            }
+
+            // 2. CONTEXTUAL SIGNALS
+            if (app.remarks && app.remarks.trim().length > 0) {
+                signals.push({ label: 'Previous Remarks', info: `"${app.remarks.substring(0, 50)}..."`, flag: 'info' });
+            }
+
+            const daysSince = Math.floor((Date.now() - new Date(app.created_at)) / 86400000);
+            const urgency = daysSince > 30 ? 'danger' : daysSince > 14 ? 'warning' : 'success';
+            signals.push({ label: 'Submission Age', info: `${daysSince} days ago`, flag: urgency });
+
+            // 3. RENDER UI
+            const flagColors = { success: 'var(--color-success)', warning: 'var(--color-warning)', danger: 'var(--color-danger)', info: 'var(--color-accent)' };
+            barsEl.innerHTML = signals.map(s => `
+                <div style="display:flex; align-items:center; gap:var(--space-sm); font-size:0.85rem;">
+                    <span style="width:140px; color:var(--color-text-muted); font-family:var(--font-mono); font-size:0.75rem; flex-shrink:0;">${s.label}</span>
+                    <span style="color:${flagColors[s.flag]}; font-weight:600;">${s.info}</span>
+                </div>
+            `).join('');
+
+            // 4. VERDICT LOGIC
+            let finalVerdictText = "";
+            let finalVerdictColor = "";
+            let finalVerdictBg = "";
+
+            if (dataViolation) {
+                finalVerdictText = `⚠️ System Recommendation: REJECT — Hard eligibility violation detected (${violationReason}).`;
+                finalVerdictColor = 'var(--color-danger)';
+                finalVerdictBg = 'oklch(from var(--color-danger) l c h / 0.12)';
+            } else if (suggestedStatus === 'Approved') {
+                finalVerdictText = `✅ System Recommendation: APPROVE — No automated violations found. Verify documents.`;
+                finalVerdictColor = 'var(--color-success)';
+                finalVerdictBg = 'oklch(from var(--color-success) l c h / 0.12)';
+            } else if (suggestedStatus === 'Rejected') {
+                finalVerdictText = `🔍 System Recommendation: CAUTION — You are selecting REJECT, but no automated violations were detected.`;
+                finalVerdictColor = 'var(--color-warning)';
+                finalVerdictBg = 'oklch(from var(--color-warning) l c h / 0.12)';
+            } else {
+                finalVerdictText = `⏳ System Recommendation: PENDING — Review required.`;
+                finalVerdictColor = 'var(--color-text-muted)';
+                finalVerdictBg = 'var(--color-surface-elevated)';
+            }
+
+            verdictEl.style.background = finalVerdictBg;
+            verdictEl.style.color = finalVerdictColor;
+            verdictEl.innerHTML = finalVerdictText;
+            card.style.display = 'block';
+        }
+
+        function closeStatusModal() {
+            document.getElementById('status-modal').classList.remove('visible');
+            selectedAppId = null;
+            currentAppData = null;
+        }
+
+        async function confirmStatusUpdate() {
+            const newStatus = document.getElementById('modal-status').value;
+            const remarks = document.getElementById('modal-remarks').value.trim();
+            try {
+                showSpinner();
+                await updateApplicationStatus(selectedAppId, newStatus, remarks);
+                hideSpinner();
+                closeStatusModal();
+                showToast(`Status committed: ${newStatus}`, 'success');
+                loadApplications();
+            } catch (err) {
+                hideSpinner();
+                showToast(err.message || t('error'), 'error');
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+            if (tab === 'applications') {
+                document.getElementById('tab-applications').classList.add('active');
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            } else {
+                document.getElementById('tab-audit').classList.add('active');
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                loadAuditLogs();
+            }
+        }
+
+        async function loadAuditLogs() {
+            try {
+                const response = await getAuditLogs();
+                const logs = response.data || [];
+                renderAuditLogs(logs);
+            } catch (err) {
+                document.getElementById('audit-table-body').innerHTML =
+                    `<tr><td colspan="6" class="text-center" style="color:var(--color-danger); padding-block: var(--space-xl);">${err.message}</td></tr>`;
+            }
+        }
+
+        function renderAuditLogs(logs) {
+            const tbody = document.getElementById('audit-table-body');
+            if (!logs || logs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted" style="padding-block: var(--space-xl);">${t('noResults')}</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = logs.map(log => `
+                <tr>
+                    <td class="text-muted" style="font-family: var(--font-mono); font-size: 0.85rem;">
+                        <div style="margin-block-end: 4px;">${String(log.tracking_id).substring(0, 8)}...</div>
+                        <div style="font-family: var(--font-body); font-size: 0.95rem; color: var(--color-text);">${log.villager_name || '—'}</div>
+                    </td>
+                    <td><span style="background: var(--color-surface-elevated); padding: 4px 8px; border-radius: var(--radius-sm); border: 1px solid var(--color-border); font-family: var(--font-mono); font-size: 0.85rem;">${log.action}</span></td>
+                    <td>${log.old_status ? getStatusBadge(log.old_status) : '<span class="text-muted">—</span>'}</td>
+                    <td>${getStatusBadge(log.new_status)}</td>
+                    <td style="font-family: var(--font-mono); font-size: 0.85rem;">${log.admin_user}</td>
+                    <td class="text-muted" style="font-size: 0.85rem;">${formatDate(log.timestamp)}</td>
+                </tr>
+            `).join('');
+        }
+
+        // ── Rejection Engine listener is inside DOMContentLoaded above ──
+
+
+        function toggleRejectionEngine(status) {
+            document.getElementById('rejection-engine-container').style.display =
+                status === 'Rejected' ? 'block' : 'none';
+        }
+
+        function generateRejectionExplanation() {
+            const reason = document.getElementById('rej-reason').value;
+            const rawActual = document.getElementById('rej-actual').value.trim();
+            const rawLimit  = document.getElementById('rej-limit').value.trim();
+            const name = currentAppData?.villager_name || 'The applicant';
+
+            // Use the entered values verbatim; if blank, show meaningful placeholder
+            const actual = rawActual || '[applicant value not entered]';
+            const limit  = rawLimit  || '[scheme limit not entered]';
+
+            const REJECTION_DATA = {
+                income_limit: {
+                    english:     (n,a,l) => `${n}'s application has been rejected because their annual family income of ${a} exceeds the maximum income limit of ${l} set for this scheme. Applicants with income above this threshold are not eligible under current guidelines.`,
+                    odia:        (n,a,l) => `${n}ଙ୍କ ପରିବାରର ବାର୍ଷିକ ଆୟ ${a} ଅଟେ, ଯାହାକି ଏହି ଯୋଜନାର ଆୟ ସୀମା ${l}ଠାରୁ ଅଧିକ। ତେଣୁ ଆବେଦନ ନାକଚ ହେଲା।`,
+                    sambalpuri:  (n,a,l) => `${n}ର ପରିବାରର ବାର୍ଷିକ ଆୟ ${a} ଅଛେ, ଯେନ୍‌ଟାକି ଇ ଯୋଜନାର ଆୟ ସୀମା ${l} ନୁ ଅଧିକା ଆଏ। ତେଣୁକରି ଆବେଦନ ନାକଚ ହେଲା।`,
+                    action: 'The applicant may re-apply if their income situation changes. They may be eligible for other schemes with higher income limits.'
+                },
+                land_limit: {
+                    english:     (n,a,l) => `${n}'s application was rejected because their land holding of ${a} exceeds the maximum of ${l} permitted for this scheme. This scheme is designed for small and marginal farmers only.`,
+                    odia:        (n,a,l) => `${n}ଙ୍କ ଜମି ପରିମାଣ ${a} ଅଟେ, ଯାହାକି ଯୋଜନାର ଜମି ସୀମା ${l}ଠାରୁ ଅଧିକ। ତେଣୁ ଆବେଦନ ନାକଚ ହେଲା।`,
+                    sambalpuri:  (n,a,l) => `${n}ର ଜମି ${a} ଅଛେ, ଯେନ୍‌ଟାକି ଯୋଜନାର ଜମି ସୀମା ${l} ନୁ ଅଧିକା। ତେଣୁକରି ଆବେଦନ ନାକଚ ହେଲା।`,
+                    action: 'The applicant may explore schemes with no land ceiling such as BSKY or MGNREGS.'
+                },
+                document_mismatch: {
+                    english:     (n,a,l) => `${n}'s application was rejected due to a document mismatch. The submitted documents do not match the required format or the information provided does not match official records.`,
+                    odia:        (n,a,l) => `${n}ଙ୍କ ପ୍ରଦାନ କରାଯାଇଥିବା କାଗଜପତ୍ର ମେଳ ଖାଉନାହିଁ ବା ଭୁଲ ଅଛି। ତେଣୁ ଆବେଦନ ନାକଚ ହେଲା।`,
+                    sambalpuri:  (n,a,l) => `${n}ର ଦିଆଯାଇଥିବାର କାଗଜପତର ମିଶୁନାହିଁ ବା ଭୁଲ ଅଛି। ତେଣୁକରି ଆବେଦନ ନାକଚ ହେଲା।`,
+                    action: 'Please re-submit with correct matching documents at your nearest Common Service Centre (CSC).'
+                },
+                wrong_category: {
+                    english:     (n,a,l) => `${n}'s application was rejected because this scheme is not available for their stated caste or occupational category.`,
+                    odia:        (n,a,l) => `${n}ଙ୍କ ବର୍ଗ ଏହି ଯୋଜନା ପାଇଁ ଯୋଗ୍ୟ ନୁହେଁ। ତେଣୁ ଆବେଦନ ନାକଚ ହେଲା।`,
+                    sambalpuri:  (n,a,l) => `${n}ର ବର୍ଗ ଇ ଯୋଜନା ଲାଗି ଯୋଗ୍ୟ ନାଇଁନ। ତେଣୁକରି ଆବେଦନ ନାକଚ ହେଲା।`,
+                    action: 'The applicant should check other schemes that are open to their category at the nearest Gram Panchayat office.'
+                },
+                duplicate: {
+                    english:     (n,a,l) => `${n}'s application was rejected because records show they are already enrolled in this scheme or a duplicate application was detected.`,
+                    odia:        (n,a,l) => `${n} ଏହି ଯୋଜନାରେ ପୂର୍ବରୁ ଅନ୍ତର୍ଭୁକ୍ତ ଅଛନ୍ତି କିମ୍ବା ଆବେଦନଟି ଏକ ନକଲ (duplicate) ଅଟେ। ତେଣୁ ନାକଚ ହେଲା।`,
+                    sambalpuri:  (n,a,l) => `${n} ଇ ଯୋଜନାରେ ଆଗରୁ ଅଛନ କିମ୍ବା ଆବେଦନଟା ଗୁଟେ ନକଲ ଆଏ। ତେଣୁକରି ଆବେଦନ ନାକଚ ହେଲା।`,
+                    action: 'If you believe this is an error, please visit your nearest Gram Panchayat with enrollment proof to request a correction.'
+                },
+                ineligible_age: {
+                    english:     (n,a,l) => `${n}'s application was rejected because their age of ${a} is outside the eligible age range of ${l} for this scheme.`,
+                    odia:        (n,a,l) => `${n}ଙ୍କ ବୟସ ${a} ଅଟେ, ଯାହାକି ଯୋଜନାର ଯୋଗ୍ୟ ବୟସ ସୀମା ${l} ମଧ୍ୟରେ ନାହିଁ। ତେଣୁ ଆବେଦନ ନାକଚ ହେଲା।`,
+                    sambalpuri:  (n,a,l) => `${n}ର ବୟସ ${a} ଅଛେ, ଯେନ୍‌ଟାକି ଯୋଜନାର ଯୋଗ୍ୟ ବୟସ ସୀମା ${l} ଭିତରେ ନାହିଁନ। ତେଣୁକରି ଆବେଦନ ନାକଚ ହେଲା।`,
+                    action: "Please check other schemes available for the applicant's age group at the Gram Panchayat office."
+                },
+                already_has_benefit: {
+                    english:     (n,a,l) => `${n}'s application was rejected because they are already receiving a similar or equivalent benefit under another government scheme. Government guidelines prohibit double benefits.`,
+                    odia:        (n,a,l) => `${n} ପୂର୍ବରୁ ସମାନ ଧରଣର ସରକାରୀ ସୁବିଧା ପାଉଛନ୍ତି। ଡବଲ ଲାଭ ଗ୍ରହଣ ସରକାରୀ ନିୟମ ବିରୋଧ। ତେଣୁ ଆବେଦନ ନାକଚ ହେଲା।`,
+                    sambalpuri:  (n,a,l) => `${n} ଆଗରୁ ସମାନ ଧରନର ସରକାରୀ ସୁବିଧା ପାଉଛନ। ଡବଲ ଫାଇଦା ସରକାରୀ ନିୟମ ବିରୁଦ୍ଧ। ତେଣୁକରି ଆବେଦନ ନାକଚ ହେଲା।`,
+                    action: 'If you believe you are not receiving the mentioned benefit, please file a grievance at the Block Development Office.'
+                }
+            };
+
+            const rd = REJECTION_DATA[reason];
+            if (!rd) return;
+
+            const en  = rd.english(name, actual, limit);
+            const od  = rd.odia(name, actual, limit);
+            const sam = rd.sambalpuri(name, actual, limit);
+            const act = rd.action;
+
+            const combined = `${en}\n\n[ଓଡ଼ିଆ] ${od}\n\n[Sambalpuri] ${sam}\n\n[Next Steps] ${act}`;
+
+            const ta = document.getElementById('modal-remarks');
+            ta.value = combined;
+            // Auto-expand to show full generated text
+            ta.style.height = 'auto';
+            ta.style.height = Math.min(ta.scrollHeight, 400) + 'px';
+
+            showToast('3-language explanation generated. Review and commit.', 'success');
+        }
+
+        async function generateAiRejectionExplanation() {
+            const btn = document.getElementById('btn-ai-rejection');
+            const remarksField = document.getElementById('modal-remarks');
+            
+            const reason = document.getElementById('rej-reason').value;
+            const actual = document.getElementById('rej-actual').value.trim();
+            const limit  = document.getElementById('rej-limit').value.trim();
+            const name = currentAppData?.villager_name || 'The applicant';
+            const scheme = currentAppData?.scheme_name || 'the scheme';
+
+            if (!actual || !limit) {
+                showToast("Please ensure applicant values and limits are filled.", "warning");
+                return;
+            }
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '✨ Processing...';
+                remarksField.placeholder = "GramSathi AI is drafting a compassionate response...";
+                remarksField.value = "";
+                
+                const response = await getAiRejectionExplanation({
+                    name, scheme, reason, actual, limit
+                });
+                
+                remarksField.value = response.data.explanation;
+                remarksField.style.height = 'auto';
+                remarksField.style.height = Math.min(remarksField.scrollHeight, 400) + 'px';
+                
+                showToast("AI explanation generated successfully.", "success");
+            } catch (err) {
+                showToast("AI Generation failed. Falling back to standard template.", "error");
+                generateRejectionExplanation();
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '✨ Refine with GramSathi AI';
+            }
+        }
+
+    </script>
+
+</body>
+</html>

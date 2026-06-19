@@ -1,0 +1,70 @@
+
+services:
+  db:
+    image: ankane/pgvector:latest
+    environment:
+      POSTGRES_DB: gramsathi_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: your_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+
+  backend:
+    build: 
+      context: ./gramsathi_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./gramsathi_backend:/app
+    environment:
+      - DB_ENGINE=postgresql
+      - DB_NAME=gramsathi_db
+      - DB_USER=postgres
+      - DB_PASSWORD=your_password
+      - DB_HOST=db
+      - DB_PORT=5432
+      - REDIS_URL=redis://redis:6379/0
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+    depends_on:
+      - db
+      - redis
+    command: >
+      sh -c "python manage.py migrate && python manage.py setup_admin && gunicorn gramsathi.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 300"
+
+  celery:
+    build:
+      context: ./gramsathi_backend
+    volumes:
+      - ./gramsathi_backend:/app
+    environment:
+      - DB_ENGINE=postgresql
+      - DB_NAME=gramsathi_db
+      - DB_USER=postgres
+      - DB_PASSWORD=your_password
+      - DB_HOST=db
+      - DB_PORT=5432
+      - REDIS_URL=redis://redis:6379/0
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+    depends_on:
+      - db
+      - redis
+    command: celery -A gramsathi worker -l info
+
+  frontend:
+    build:
+      context: ./gramsathi_frontend
+    ports:
+      - "3000:80"
+    volumes:
+      - ./gramsathi_frontend:/usr/share/nginx/html
+
+volumes:
+  pgdata:

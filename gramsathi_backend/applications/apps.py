@@ -1,0 +1,11 @@
+from django.apps import AppConfig
+
+
+class ApplicationsConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'applications'
+    verbose_name = 'Scheme Applications'
+
+    def ready(self):
+        """Register signals when app is ready."""
+        import applications.signals  # noqa: F401

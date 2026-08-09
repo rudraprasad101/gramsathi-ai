@@ -1,6 +1,21 @@
-# 🌾 GramSathi AI — Digital Governance & Rural Service Tracking System
+<p align="center">
+  <img src="gramsathi_frontend/images/logo.png" alt="GramSathi AI Logo" width="500"/>
+</p>
 
-A production-grade, Dockerized full-stack system where **Sathis** (volunteers) submit applications for villagers, **Admins** review and update status, and **Villagers** track their applications — with multilingual UI (English, Odia, Sambalpuri), transparent audit trails, and an **Integrated AI Chatbot (Local RAG System)** for querying government schemes.
+<h1 align="center">GramSathi AI — ଗ୍ରାମସାଥୀ AI</h1>
+<h3 align="center">Digital Governance & Rural Service Tracking System</h3>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Django-6.0-092E20?style=for-the-badge&logo=django&logoColor=white" alt="Django"/>
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"/>
+  <img src="https://img.shields.io/badge/Ollama-Local%20LLM-black?style=for-the-badge&logo=ollama&logoColor=white" alt="Ollama"/>
+  <img src="https://img.shields.io/badge/pgvector-PostgreSQL-336791?style=for-the-badge&logo=postgresql&logoColor=white" alt="pgvector"/>
+  <img src="https://img.shields.io/badge/Languages-English%20%7C%20Odia%20%7C%20Sambalpuri-FF6B00?style=for-the-badge" alt="Languages"/>
+</p>
+
+<p align="center">
+  A production-grade, Dockerized full-stack system where <strong>Sathis</strong> (volunteers) submit applications for villagers, <strong>Admins</strong> review and update status, and <strong>Villagers</strong> track their applications — with multilingual UI (English, Odia, Sambalpuri), transparent audit trails, and an <strong>Integrated AI Chatbot (Local RAG System)</strong> for querying government schemes.
+</p>
 
 ---
 
